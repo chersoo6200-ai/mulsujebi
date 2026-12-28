@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>물수제비 · 호수 (맥북)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+/* ===== 픽셀 게임 느낌의 화면 ===== */
+:root{--ink:#3b2a1a;--paper:#f6ecd2;--wood:#c07a3e;--acc:#e9a84c;--ok:#3f8f4a;--bad:#b4442f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#74a5e0;color:var(--ink);font:14px/1.5 Galmuri11,"Apple SD Gothic Neo",sans-serif}
+#sea{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;cursor:grab}
+#sea:active{cursor:grabbing}
+.box{background:var(--paper);border:3px solid var(--ink);box-shadow:4px 4px 0 rgba(30,20,10,.35);padding:10px 12px}
+.box h2{margin:-10px -12px 8px;padding:5px 12px;background:var(--wood);color:#fff7e6;font:700 14px Galmuri11,sans-serif;border-bottom:3px solid var(--ink);text-shadow:1px 1px 0 var(--ink)}
+button{font:700 13px Galmuri11,sans-serif;min-height:36px;padding:0 12px;border:3px solid var(--ink);background:var(--acc);color:var(--ink);cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+button:active{transform:translate(2px,2px);box-shadow:none}
+button.sub{background:var(--paper)}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:1px}
+.hidden{display:none!important}
+
+/* 왼쪽 위: 연결 상태 + 결과 (작게, 저절로 사라짐) */
+#tl{position:fixed;top:12px;left:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:min(360px,46vw)}
+#status{padding:5px 10px;font-size:12px}
+#status.ok{background:#dff0d0}#status.bad{background:#f6d6cc}
+#toast{padding:8px 12px;transition:opacity .5s,transform .5s}
+#toast.off{opacity:0;transform:translateY(-6px);pointer-events:none}
+#toastT{display:block;font:700 18px Galmuri11,sans-serif}
+#toastT.best{color:var(--bad)}
+#toastS{font-size:12px}
+
+/* 가운데 위: 튄 횟수 */
+#score{position:fixed;top:8px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;color:#fff;
+  text-shadow:3px 0 0 var(--ink),-3px 0 0 var(--ink),0 3px 0 var(--ink),0 -3px 0 var(--ink),3px 3px 0 var(--ink)}
+#count{display:block;font:700 72px/1 Galmuri11,sans-serif;transition:transform .12s}
+#count.pop{transform:scale(1.2)}
+#score small{font:700 14px Galmuri11,sans-serif}
+
+/* 오른쪽: 명예의 전당 + QR */
+#side{position:fixed;top:12px;right:12px;width:250px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 24px)}
+#boardSrc{font-size:11px;margin:0 0 6px;color:#7a5a3a}
+#board{margin:0;padding:0;list-style:none;font-size:13px}
+#board li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:6px;padding:3px 0;border-bottom:1px dashed #cdb894}
+#board li:last-child{border-bottom:0}
+#board .r{font-weight:700;color:var(--wood)}
+#board .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#board .sk{font-weight:700}
+#board li.em{display:block;color:#9a8566;font-size:12px;padding:6px 0}
+#board li.me{background:#ffe7b0}
+#qrBox{text-align:center}
+#qr{background:#fff;padding:6px;border:3px solid var(--ink);width:max-content;margin:0 auto}
+#qr img,#qr canvas{display:block;width:150px;height:150px;image-rendering:pixelated}
+#code{font:700 24px Galmuri11,sans-serif;letter-spacing:.1em;margin:6px 0 0}
+.small{font-size:11px;word-break:break-all;margin:2px 0;color:#7a5a3a}
+.small a{color:#7a5a3a}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+
+/* 왼쪽 아래: 도구 */
+#tools{position:fixed;left:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:min(560px,60vw)}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.switch{display:inline-flex;align-items:center;gap:8px;background:var(--paper)}
+.switch i{width:34px;height:18px;border:3px solid var(--ink);background:#cdb894;position:relative}
+.switch i::after{content:"";position:absolute;top:1px;left:1px;width:10px;height:10px;background:var(--ink);transition:left .15s}
+.switch[aria-checked=true] i{background:#7fc8f0}
+.switch[aria-checked=true] i::after{left:19px}
+#fakeBox{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;width:min(520px,60vw)}
+#fakeBox label{display:flex;justify-content:space-between;font-size:12px}
+#fakeBox input{width:100%;accent-color:var(--wood);height:26px;margin:0}
+#fakeBox .row{grid-column:1/-1;justify-content:flex-start}
+#mine{font-size:12px;padding:4px 10px}
+#handTag{position:fixed;transform:translate(-50%,-100%);padding:4px 10px;font:700 18px Galmuri11,sans-serif;background:var(--paper);border:3px solid var(--ink);box-shadow:3px 3px 0 rgba(30,20,10,.35);pointer-events:none;white-space:nowrap}
+#handTag.ok{background:#dff0d0}#handTag.bad{background:#f6d6cc}#handTag.need{background:#ffe7b0;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{transform:translate(-50%,-100%) scale(1.06)}}
+#cheer{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%) scale(.6);opacity:0;text-align:center;pointer-events:none;transition:transform .25s steps(4),opacity .25s;
+  font:700 54px/1.2 Galmuri11,sans-serif;color:#ffe27a;text-shadow:4px 0 0 var(--ink),-4px 0 0 var(--ink),0 4px 0 var(--ink),0 -4px 0 var(--ink),5px 5px 0 var(--ink)}
+#cheer small{display:block;font-size:22px;color:#fff}
+#cheer.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#credit{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);font-size:10px;color:#fff;text-shadow:1px 1px 0 #0008;pointer-events:none;white-space:nowrap}
+
+/* 바다 모드: 화면 전체가 호수 (숫자와 결과만 남음) */
+body.seamode #side,body.seamode #tools > :not(.bar),body.seamode .bar > :not(#seaSwitch){display:none!important}
+body.seamode #seaSwitch{opacity:.55}
+body.seamode #seaSwitch:hover{opacity:1}
+@media(max-width:820px){#side{width:200px}#qr img,#qr canvas{width:120px;height:120px}}
+</style>
+</head>
+<body>
+<canvas id="sea" aria-label="픽셀아트 호수. 오른쪽 아래 손에 쥔 돌을 던져 물수제비를 뜹니다."></canvas>
+
+<div id="tl">
+  <div id="status" class="box">연결 준비 중…</div>
+  <div id="toast" class="box off" role="status"><b id="toastT"></b><span id="toastS"></span></div>
+</div>
+
+<div id="score" class="hidden"><b id="count">0</b><small>번 튐</small></div>
+
+<aside id="side">
+  <section class="box">
+    <h2>명예의 전당</h2>
+    <p id="boardSrc"></p>
+    <ol id="board"></ol>
+  </section>
+  <section class="box" id="qrBox">
+    <h2>폰으로 QR 찍기</h2>
+    <div id="qr"></div>
+    <div id="code">······</div>
+    <p class="small">방 번호</p>
+    <p class="small" id="link"></p>
+    <div class="row">
+      <button class="sub" id="newRoom" type="button">새 방</button>
+      <button class="sub" id="hideQr" type="button">접기</button>
+    </div>
+  </section>
+  <button class="sub hidden" id="showQr" type="button">QR 보기</button>
+</aside>
+
+<div id="tools">
+  <div id="fakeBox" class="box hidden">
+    <div><label for="fPow">힘 <b id="fPowV"></b></label><input id="fPow" type="range" min="5" max="50" value="25"></div>
+    <div><label for="fAng">각도 <b id="fAngV"></b></label><input id="fAng" type="range" min="0" max="80" value="20"></div>
+    <div><label for="fSpin">손목 회전 <b id="fSpinV"></b></label><input id="fSpin" type="range" min="0" max="1500" step="10" value="600"></div>
+    <div><label for="fDir">좌우 방향 <b id="fDirV"></b></label><input id="fDir" type="range" min="-45" max="45" value="0"></div>
+    <div class="row">
+      <button id="fakeBtn" type="button">가짜 던지기</button>
+      <span class="small">바다를 위로 휙 드래그해도 던져져요 (기록은 명예의 전당에 안 올라가요)</span>
+    </div>
+  </div>
+  <div id="mine" class="box">이 맥북 최고 <b id="bestV">0번</b> · 최근 <span id="recent">-</span></div>
+  <div class="bar">
+    <button class="switch sub" id="seaSwitch" type="button" role="switch" aria-checked="false"><i></i>바다 모드</button>
+    <button class="sub" id="fakeToggle" type="button">테스트 던지기</button>
+    <button class="sub" id="soundBtn" type="button">소리 켜기</button>
+    <button class="sub" id="resetRec" type="button">내 기록 지우기</button>
+  </div>
+</div>
+
+<div id="handTag" class="hidden"></div>
+<div id="cheer" role="status"><span id="cheerT"></span><small id="cheerS"></small></div>
+<div id="credit">소리: 공유마당 (CC BY)</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const C = window.CONFIG || {};
+const STONES = C.STONES || [{ id: 'flat', name: '납작돌', color: '#9aa0ad', light: '#c9ced8', shape: .45, speed: 1, keep: 0 }];
+const stoneOf = id => STONES.find(s => s.id === id) || STONES[0];
+function setStatus(text, kind){ const s = $('status'); s.textContent = text; s.className = 'box ' + (kind || ''); }
+if (!window.CONFIG) setStatus('config.js 파일을 못 찾았어요. index.html과 같은 폴더에 올렸는지 확인해 주세요.', 'bad');
+
+/* =====================================================
+   A. 폰 연결
+   ===================================================== */
+function makeCode(){
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // 헷갈리는 0/O, 1/I 는 뺌
+  return Array.from({length: 6}, () => abc[Math.floor(Math.random() * abc.length)]).join('');
+}
+function peerErrorText(err){
+  const t = err && err.type;
+  if (t === 'browser-incompatible') return '이 브라우저는 기기끼리 직접 연결(WebRTC)을 지원하지 않아요. Chrome이나 Safari 최신 버전으로 열어 주세요.';
+  if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed')
+    return '연결 안내 서버(PeerJS)에 접속하지 못했어요. 인터넷을 확인하고 잠시 뒤 새로고침해 주세요.';
+  if (t === 'unavailable-id') return '방 번호가 이미 쓰이고 있어요. 새 방을 만들게요.';
+  return '연결 중 문제가 생겼어요: ' + (t || (err && err.message) || '알 수 없는 오류');
+}
+function showQr(open){ $('qrBox').classList.toggle('hidden', !open); $('showQr').classList.toggle('hidden', open); }
+$('hideQr').addEventListener('click', () => showQr(false));
+$('showQr').addEventListener('click', () => showQr(true));
+
+let peer = null, conn = null, lastSeen = 0;
+let live = { tilt: 20, grip: false, ax: 0, stone: STONES[0].id, name: '', at: 0 };   // 폰의 지금 상태
+function sendPhone(msg){ if (conn && conn.open) conn.send(msg); }
+
+function openRoom(){
+  if (!window.Peer) { setStatus('연결 도구(PeerJS)를 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요. (테스트 던지기는 돼요)', 'bad'); return; }
+  if (peer) peer.destroy();
+  const code = makeCode();
+  $('code').textContent = code; $('showQr').textContent = 'QR 보기 · ' + code;
+  $('qr').innerHTML = ''; $('link').textContent = '';
+  setStatus('방을 여는 중…');
+  peer = new Peer(C.ROOM_PREFIX + code, C.PEER_SERVER || {});
+  let retries = 0;
+  peer.on('open', () => {
+    retries = 0;
+    const url = new URL('phone.html?room=' + code, location.href).href;
+    if (window.QRCode) new QRCode($('qr'), { text: url, width: 150, height: 150, colorDark: '#3b2a1a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    else $('qr').textContent = 'QR 도구를 못 불러왔어요. 아래 주소를 폰에 입력해 주세요.';
+    const a = document.createElement('a'); a.href = url; a.textContent = url; a.target = '_blank';
+    $('link').replaceChildren(a);
+    if (location.protocol === 'file:') setStatus('내 컴퓨터 파일로 열려 있어 폰이 들어올 수 없어요. GitHub Pages 주소로 열어 주세요.', 'bad');
+    else setStatus('폰을 기다리는 중… QR을 찍어 주세요.');
+  });
+  peer.on('connection', c => {
+    if (conn) conn.close();          // 폰은 한 대만
+    conn = c;
+    c.on('open', () => { lastSeen = Date.now(); setStatus('폰 연결됨 ✓ 폰 화면의 돌을 누른 채 휘두르세요.', 'ok'); showQr(false); sendPhone({ type: busy() ? 'busy' : 'ready' }); });
+    c.on('data', d => {
+      lastSeen = Date.now(); if (!d) return;
+      if (d.type === 'throw') onThrow(d, '폰');
+      else if (d.type === 'live') live = { ...live, ...d, at: Date.now() };
+    });
+    c.on('close', () => { if (conn === c) { conn = null; setStatus('폰 연결이 끊겼어요. QR을 다시 찍어 주세요.', 'bad'); showQr(true); } });
+    c.on('error', e => setStatus(peerErrorText(e), 'bad'));
+  });
+  peer.on('disconnected', () => {   // 안내 서버와 잠깐 끊기면 3초 뒤 다시 붙기 (최대 5번)
+    if (peer.destroyed || retries >= 5) return;
+    retries++; setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 3000);
+  });
+  peer.on('error', err => { setStatus(peerErrorText(err), 'bad'); if (err.type === 'unavailable-id') setTimeout(openRoom, 800); });
+}
+$('newRoom').addEventListener('click', openRoom);
+setInterval(() => {   // 폰 신호가 7초 넘게 안 오면 끊긴 것으로 판단
+  if (conn && Date.now() - lastSeen > 7000) {
+    conn.close(); conn = null; showQr(true);
+    setStatus('폰 신호가 끊겼어요. 폰 화면이 꺼졌을 수 있어요. 폰에서 페이지를 다시 열어 주세요.', 'bad');
+  }
+}, 1000);
+
+/* =====================================================
+   B. 기록 + 명예의 전당
+   ===================================================== */
+let rec = { best: 0, log: [] };
+try { Object.assign(rec, JSON.parse(localStorage.getItem('mulsu-records')) || {}); } catch(e) {}
+let localBoard = [];
+try { localBoard = JSON.parse(localStorage.getItem('mulsu-board')) || []; } catch(e) {}
+function saveRec(){ try { localStorage.setItem('mulsu-records', JSON.stringify(rec)); localStorage.setItem('mulsu-board', JSON.stringify(localBoard)); } catch(e) {} }
+function showRec(){
+  $('bestV').textContent = rec.best + '번';
+  $('recent').textContent = rec.log.length ? rec.log.slice(-6).join(' · ') : '-';
+}
+$('resetRec').addEventListener('click', () => { rec = { best: 0, log: [] }; localBoard = []; saveRec(); showRec(); renderBoard(); });
+showRec();
+
+// 같은 이름 = 같은 사람. 한 사람당 최고 기록 하나만 남김
+const better = (a, b) => !b || a.skips > b.skips || (a.skips === b.skips && a.dist > b.dist);
+const keyOf = name => (String(name || '이름 없음').trim() || '이름 없음').replace(/[.#$\[\]\/]/g, '_').slice(0, 12);
+function bestPerPerson(list){
+  const m = new Map();
+  for (const e of list) { const k = keyOf(e.name); if (better(e, m.get(k))) m.set(k, { ...e, name: k }); }
+  return [...m.values()];
+}
+const sortBoard = list => bestPerPerson(list).sort((a, b) => (b.skips - a.skips) || (b.dist - a.dist));
+let board = [], fromServer = false, lastMine = null;
+function rankOf(name, list){ return sortBoard(list).findIndex(e => e.name === keyOf(name)) + 1; }
+function renderBoard(){
+  const list = fromServer ? board : localBoard;
+  $('boardSrc').textContent = fromServer ? '모든 사람의 기록 (서버) · 한 사람당 최고 기록' : (C.LEADERBOARD_URL ? '서버에 연결하지 못해 이 맥북 기록만 보여요' : '이 맥북에서 던진 기록 (서버 미연결)');
+  const top = sortBoard(list).slice(0, C.LEADERBOARD_SIZE || 10);
+  const ol = $('board'); ol.replaceChildren();
+  if (!top.length) { const li = document.createElement('li'); li.className = 'em'; li.textContent = '아직 기록이 없어요. 첫 기록의 주인공이 되어 보세요!'; ol.append(li); return; }
+  top.forEach((e, i) => {
+    const li = document.createElement('li');
+    if (lastMine && e.name === keyOf(lastMine.name)) li.className = 'me';
+    const r = document.createElement('span'); r.className = 'r'; r.textContent = i + 1;
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e.name;
+    nm.title = `${e.name} · ${stoneOf(e.stone).name} · ${e.dist}m`;
+    const sk = document.createElement('span'); sk.className = 'sk'; sk.textContent = `${e.skips}번 · ${e.dist}m`;
+    li.append(r, nm, sk); ol.append(li);
+  });
+}
+const dbUrl = path => C.LEADERBOARD_URL.replace(/\/$/, '') + path;
+async function loadBoard(){
+  if (!C.LEADERBOARD_URL) { fromServer = false; renderBoard(); return; }
+  try {
+    const res = await fetch(dbUrl('/best.json'), { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json() || {};
+    board = Object.values(data).filter(e => e && typeof e.skips === 'number' && typeof e.dist === 'number');
+    fromServer = true;
+  } catch(e) { fromServer = false; }
+  renderBoard();
+}
+// 기록 저장: 내 최고 기록보다 좋을 때만 덮어씀 (서버 규칙도 한 번 더 막아 줌)
+async function submitScore(entry){
+  const k = keyOf(entry.name), mine = { ...entry, name: k };
+  if (better(mine, localBoard.find(e => keyOf(e.name) === k))) { localBoard = sortBoard([...localBoard, mine]).slice(0, 100); saveRec(); }
+  if (fromServer && better(mine, board.find(e => e.name === k))) { board = sortBoard([...board, mine]); }
+  renderBoard();
+  if (C.LEADERBOARD_URL) {
+    try { await fetch(dbUrl('/best/' + encodeURIComponent(k) + '.json'), { method: 'PUT', body: JSON.stringify(mine) }); } catch(e) {}
+    setTimeout(loadBoard, 800);
+  }
+}
+loadBoard(); setInterval(loadBoard, C.LEADERBOARD_REFRESH_MS || 15000);
+
+/* =====================================================
+   C. 소리: 보내주신 파일(sounds.mp3)에서 잘라 쓴 "톡", "퐁당"
+   브라우저는 한 번 클릭해야 소리를 낼 수 있어요 → "소리 켜기"
+   ===================================================== */
+let ac = null, sndBuf = null, tokIdx = 0;
+const sndRaw = fetch(C.SOUND_FILE || 'sounds.mp3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+async function unlockSound(){
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') await ac.resume();
+    if (!sndBuf) { const raw = await sndRaw; if (raw) sndBuf = await ac.decodeAudioData(raw.slice(0)); }
+  } catch(e) {}
+  $('soundBtn').textContent = ac && ac.state === 'running' ? (sndBuf ? '소리 켜짐' : '소리 켜짐(기본음)') : '소리 지원 안 됨';
+}
+$('soundBtn').addEventListener('click', unlockSound);
+function playPart([start, len], vol, rate){
+  const src = ac.createBufferSource(), g = ac.createGain();
+  src.buffer = sndBuf; src.playbackRate.value = rate; g.gain.value = vol * (C.SOUND_VOLUME ?? .8);
+  src.connect(g).connect(ac.destination); src.start(0, start, len);
+}
+function beep(f0, f1, dur, vol){   // 소리 파일이 없을 때 쓰는 기본음
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(vol * (C.SOUND_VOLUME ?? .8), t); g.gain.exponentialRampToValueAtTime(.001, t + dur * 1.3);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur * 1.4);
+}
+function tok(power){
+  if (!ac || ac.state !== 'running') return;
+  if (sndBuf && C.SOUND_TOK) { playPart(C.SOUND_TOK[tokIdx++ % C.SOUND_TOK.length], .5 + .5 * power, .94 + Math.random() * .14); }
+  else beep(800, 280, .08, .3 * power);
+}
+function plop(){
+  if (!ac || ac.state !== 'running') return;
+  if (sndBuf && C.SOUND_PLOP) playPart(C.SOUND_PLOP[Math.floor(Math.random() * C.SOUND_PLOP.length)], 1, 1);
+  else beep(320, 60, .4, .45);
+}
+
+/* =====================================================
+   D. 던짐 받기 (폰 / 테스트 / 드래그)
+   ===================================================== */
+const dirText = d => d === 0 ? '정면' : (d < 0 ? '왼쪽 ' : '오른쪽 ') + Math.abs(d) + '°';
+let phase = 'idle';                      // idle → windup(휘두름) → flying → settle(가라앉음 구경) → back(카메라 복귀)
+const busy = () => phase === 'windup' || phase === 'flying';
+function onThrow(t, from){
+  if (busy()) return;                    // 돌이 날아가는 중이면 무시
+  throwStone({ ...t, from });
+}
+const fake = { fPow: v => v, fAng: v => v + '°', fSpin: v => v, fDir: v => dirText(+v) };
+for (const id in fake) { const show = () => { $(id + 'V').textContent = fake[id]($(id).value); }; $(id).addEventListener('input', show); show(); }
+$('fakeBtn').addEventListener('click', () => { unlockSound(); onThrow({ power: +$('fPow').value, angle: +$('fAng').value, spin: +$('fSpin').value, dir: +$('fDir').value, stone: live.stone }, '테스트'); });
+$('fakeToggle').addEventListener('click', () => $('fakeBox').classList.toggle('hidden'));
+
+// 바다 모드 스위치: 화면 전체를 호수로 (전체화면 + 패널 숨김)
+function setSea(on){
+  document.body.classList.toggle('seamode', on); $('seaSwitch').setAttribute('aria-checked', on);
+  try { if (on && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch(e) {}
+}
+$('seaSwitch').addEventListener('click', () => setSea(!document.body.classList.contains('seamode')));
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('seamode')) setSea(false); });
+
+/* =====================================================
+   E. 픽셀 화면 준비
+   화면을 작게(예: 384×216) 그린 뒤 크게 늘려서 픽셀 느낌을 냄
+   ===================================================== */
+const cv = $('sea'), cx = cv.getContext('2d');
+let PW, PH, hz, f; const camH = 1.6, z0 = 1.5;
+let camZ = 0, camX = 0;
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+let skyFar, skyNow, waterBase, land, clouds = [];
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function resize(){
+  const px = Math.max(2, Math.round(innerHeight / 220));
+  PW = Math.ceil(innerWidth / px); PH = Math.ceil(innerHeight / px);
+  cv.width = PW; cv.height = PH; cx.imageSmoothingEnabled = false;
+  hz = Math.round(PH * .46); f = (PH * .95 - hz) * z0 / camH;
+  buildScene();
+}
+// 3D 위치 → 픽셀 좌표
+const P = (x, y, z) => { const d = Math.max(.3, z - camZ + z0); return [PW / 2 + (x - camX) * f / d, hz + (camH - y) * f / d, f / d, d]; };
+const R = Math.round;
+function px(g, x, y, w, h, c){ g.fillStyle = c; g.fillRect(R(x), R(y), w, h); }
+function dither(g, y0, h, w, c){ g.fillStyle = c; for (let y = 0; y < h; y++) for (let x = (y % 2); x < w; x += 2) g.fillRect(x, y0 + y, 1, 1); }
+
+function buildScene(){
+  seed = 7;
+  // --- 하늘 + 먼 물가 (한 번만 그려 둠) ---
+  skyFar = mk(PW, hz); const s = skyFar.getContext('2d');
+  const sky = ['#5f93d8', '#73a4e0', '#88b6e8', '#9ec6ee', '#b6d6f2', '#cfe5f6'];
+  const bh = Math.ceil(hz / sky.length);
+  sky.forEach((c, i) => { px(s, 0, i * bh, PW, bh, c); if (i) dither(s, i * bh - 1, 2, PW, sky[i - 1]); });
+  // 먼 언덕 (푸르스름)
+  s.fillStyle = '#8fb3b0';
+  for (let x = 0; x < PW; x++) { const h = 10 + 6 * Math.sin(x / 37) + 4 * Math.sin(x / 13 + 2); s.fillRect(x, hz - 6 - h, 1, h + 6); }
+  // 들판 + 숲 줄
+  s.fillStyle = '#86b85a'; s.fillRect(0, hz - 7, PW, 7);
+  s.fillStyle = '#9fcb6a'; for (let x = 0; x < PW; x += 3) s.fillRect(x + (x % 2), hz - 7 + (x % 5), 1, 1);
+  for (let x = -4; x < PW + 4; x += 3 + Math.floor(rnd() * 4)) {        // 나무들
+    const big = rnd() < .3, r = big ? 4 + rnd() * 3 : 2 + rnd() * 2, ty = hz - 7 - r * .6;
+    if (rnd() < .25) { // 뾰족한 나무
+      s.fillStyle = '#2f5e3b'; for (let k = 0; k < r * 2.4; k++) s.fillRect(R(x - k / 2.4), R(ty - r * 1.6 + k), Math.max(1, R(k / 1.2)), 1);
+    } else {
+      s.fillStyle = '#356f42'; s.beginPath(); s.arc(R(x), R(ty), r, 0, 7); s.fill();
+      s.fillStyle = '#4c8b4c'; s.fillRect(R(x - r / 2), R(ty - r / 2), Math.max(1, R(r / 2)), 1);
+    }
+  }
+  // 작은 보트하우스 (왼쪽 먼 물가)
+  const bx = R(PW * .14), by = hz - 7;
+  px(s, bx, by - 9, 16, 9, '#b9773d'); for (let k = 0; k < 9; k += 2) px(s, bx, by - 9 + k, 16, 1, '#a1652f');
+  s.fillStyle = '#a8432f'; for (let k = 0; k < 6; k++) s.fillRect(bx - 2 + k, by - 15 + k, 20 - 2 * k, 1);
+  px(s, bx + 6, by - 6, 4, 6, '#5a3a22'); px(s, bx + 12, by - 7, 2, 2, '#f6e7b0');
+  px(s, bx + 16, by - 2, 10, 2, '#8a5a30'); px(s, bx + 18, by, 1, 3, '#5a3a22'); px(s, bx + 24, by, 1, 3, '#5a3a22');
+  // 물가 선
+  px(s, 0, hz - 1, PW, 1, '#557f3e');
+
+  // 구름 그림 (여러 개 미리 만들어 둠)
+  clouds = Array.from({ length: 6 }, (_, i) => {
+    const w = 26 + R(rnd() * 34), h = 9 + R(rnd() * 7), c = mk(w, h), g = c.getContext('2d');
+    for (let k = 0; k < 7; k++) { const cxx = 4 + rnd() * (w - 8), r = 3 + rnd() * (h / 2 - 1); g.fillStyle = '#f3f7fb'; g.beginPath(); g.arc(R(cxx), R(h - r), r, 0, 7); g.fill(); }
+    g.fillStyle = '#d5e2ee'; g.fillRect(2, h - 2, w - 4, 2);
+    return { c, x: rnd() * PW, y: 4 + rnd() * (hz * .45), v: .6 + rnd() * 1.2 };
+  });
+  skyNow = mk(PW, hz);
+
+  // --- 물 바탕 ---
+  waterBase = mk(PW, PH - hz); const w = waterBase.getContext('2d');
+  const wc = ['#a9d0ee', '#8bbde6', '#6fa6dc', '#5891d0', '#457dc2', '#3a6db4'];
+  const wh = Math.ceil((PH - hz) / wc.length);
+  wc.forEach((c, i) => { px(w, 0, i * wh, PW, wh, c); if (i) dither(w, i * wh - 1, 2, PW, wc[i - 1]); });
+
+  // --- 앞쪽 뭍 (풀밭 + 나무 선착장 + 갈대) ---
+  land = mk(PW, PH); const l = land.getContext('2d');
+  const edge = x => PH * (.80 + .05 * Math.sin(x / PW * 3.2 + .4)) - (x < PW * .3 ? (PW * .3 - x) / PW * 30 : 0);
+  for (let x = 0; x < PW; x++) {
+    const e = R(edge(x));
+    px(l, x, e + 3, 1, PH - e, '#5aa046');       // 풀
+    px(l, x, e, 1, 3, '#7a5536');                 // 흙 가장자리
+    px(l, x, e - 1, 1, 1, '#e8f3fb');             // 물거품
+    if (x % 3 === 0) px(l, x, e + 4 + (x * 7 % 9), 1, 1, '#4b8a3b');
+    if (x % 5 === 1) px(l, x, e + 6 + (x * 3 % 11), 1, 1, '#76b95a');
+  }
+  // 풀 덤불, 꽃, 돌
+  for (let i = 0; i < PW / 12; i++) {
+    const x = rnd() * PW, e = edge(x) + 6 + rnd() * (PH - edge(x) - 6);
+    if (rnd() < .5) { px(l, x, e, 1, 1, ['#e5533d', '#f2c84b', '#f4f1ea'][i % 3]); px(l, x, e + 1, 1, 2, '#3f7a33'); }
+    else { px(l, x, e, 4, 2, '#8c8c96'); px(l, x + 1, e, 2, 1, '#b4b4bc'); }
+  }
+  // 갈대 (오른쪽 물가)
+  for (let i = 0; i < 14; i++) {
+    const x = R(PW * .62 + rnd() * PW * .3), e = R(edge(x)) + 2, h = 6 + R(rnd() * 9);
+    px(l, x, e - h, 1, h, '#3b6e30'); if (rnd() < .6) px(l, x, e - h - 2, 1, 3, '#7a4a2a');
+  }
+  // 나무 선착장 (왼쪽 아래에서 물로 뻗음)
+  const dx0 = PW * .06, dx1 = PW * .27, top = PH * .66;
+  for (let y = R(top); y < PH; y++) {
+    const k = (y - top) / (PH - top), xa = R(dx0 + (PW * .16 - dx0) * (1 - k)), xb = R(dx1 + (PW * .25 - dx1) * (1 - k));
+    const c = (Math.floor((y - top) / Math.max(2, 2 + k * 4)) % 2) ? '#b07a44' : '#c08a52';
+    px(l, xa, y, xb - xa, 1, c);
+    if ((y - R(top)) % Math.max(2, R(2 + k * 4)) === 0) px(l, xa, y, xb - xa, 1, '#6b4627');
+    px(l, xa - 1, y, 1, 1, '#4a2f1a'); px(l, xb, y, 1, 1, '#4a2f1a');
+  }
+  px(l, R(PW * .16) - 1, R(top) - 4, 2, 6, '#5a3a22'); px(l, R(PW * .25) - 1, R(top) - 4, 2, 6, '#5a3a22');
+}
+addEventListener('resize', resize);
+
+/* =====================================================
+   F. 돌 물리 + 카메라
+   ===================================================== */
+const START   = { x: .9,  y: .5, z: .5 };   // 손에 쥔 돌 (오른쪽 아래)
+const BACK    = { x: 1.25, y: .45, z: .25 }; // 뒤로 당기는 곳
+const RELEASE = { x: .3,  y: .4, z: 1.0 };  // 손을 떠나는 곳 (낮게, 옆으로)
+const WINDUP_SEC = .22;   // 던지는 동작 시간 (짧을수록 바로 날아감)
+const lerp = (a, b, u) => a + (b - a) * u;
+const ease = u => u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+let stone = null, ripples = [], drops = [], time = 0, phaseAt = 0, handBack = 0;
+
+function angleQuality(a){   // 20°면 1(최고), 45°에 가까울수록 0
+  const d = a - C.BEST_ANGLE;
+  return Math.max(0, Math.min(1, d >= 0 ? 1 - d / (C.SINK_ANGLE - C.BEST_ANGLE) : 1 + d / (C.BEST_ANGLE * 1.6)));
+}
+function throwStone(t){
+  const st = stoneOf(t.stone);
+  const speed = Math.min(t.power * C.POWER_TO_SPEED * st.speed, C.MAX_SPEED);
+  const rad = t.dir * Math.PI / 180;
+  stone = { ...START, vx: speed * Math.sin(rad), vz: speed * Math.cos(rad), vy: .7, t, st,
+            angle: t.angle, q: angleQuality(t.angle), spin: t.spin, rot: 0, hits: 0, trail: [], wind: 0 };
+  phase = 'windup'; camZ = 0; camX = 0;
+  $('score').classList.remove('hidden'); $('count').textContent = '0';
+  sendPhone({ type: 'busy' });
+}
+function splash(s, big){
+  ripples.push({ x: s.x, z: s.z, r: 0, a: 1, big });
+  for (let i = 0; i < (big ? 14 : 5); i++) drops.push({ x: s.x, z: s.z, y: 0, vx: (Math.random() - .5) * (big ? 1.2 : .6) + s.vx * .12, vz: (Math.random() - .5) * (big ? 1.2 : .4) + s.vz * .15, vy: (big ? 1.6 : .8) + Math.random() * (big ? 2 : 1) });
+}
+let toastTimer = null;
+function toast(title, sub, best){
+  $('toastT').textContent = title; $('toastT').className = best ? 'best' : ''; $('toastS').textContent = sub;
+  $('toast').classList.remove('off'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.add('off'), 5000);
+}
+let cheerTimer = null;
+function cheer(t, sub){
+  $('cheerT').textContent = t; $('cheerS').textContent = sub; $('cheer').classList.add('on');
+  clearTimeout(cheerTimer); cheerTimer = setTimeout(() => $('cheer').classList.remove('on'), 3500);
+}
+function sink(s){
+  splash(s, true); stone = null; phase = 'settle'; phaseAt = time; plop();
+  const skips = s.hits, dist = Math.round(Math.hypot(s.x - START.x, s.z - START.z) * 10) / 10;
+  const newBest = skips > rec.best; if (newBest) rec.best = skips;
+  rec.log.push(skips); if (rec.log.length > 30) rec.log.shift(); saveRec(); showRec();
+  const tip = skips === 0 ? (s.angle >= C.SINK_ANGLE ? `각도가 ${C.SINK_ANGLE}° 이상이었어요` : '조금 더 세게!') : skips < 4 ? `각도 ${C.BEST_ANGLE}° 근처가 잘 튀어요` : skips < 8 ? '손목을 더 비틀어 보세요' : '대단해요!';
+  toast(skips === 0 ? '퐁당!' : (newBest ? `새 기록! ${skips}번 튐` : `${skips}번 튐`), `${dist}m · ${s.st.name} · ${tip}`, newBest);
+  let rank = 0, pb = false;
+  if (s.t.from === '폰' && skips > 0) {
+    const entry = { name: s.t.name || '이름 없음', skips, dist, stone: s.st.id, at: Date.now() };
+    const list = fromServer ? board : localBoard;
+    pb = better({ ...entry, name: keyOf(entry.name) }, list.find(e => e.name === keyOf(entry.name)));   // 내 최고 기록 갱신?
+    lastMine = entry;
+    if (pb) { rank = rankOf(entry.name, [...list, entry]); cheer(`축하해요! ${rank}등입니다!!`, `${keyOf(entry.name)} · ${skips}번 튐 · ${dist}m`); }
+    submitScore(entry);
+  }
+  sendPhone({ type: 'result', skips, dist, best: rec.best, newBest, rank, pb });
+  setTimeout(() => { if (!busy()) sendPhone({ type: 'ready' }); }, 900);   // 바로 다음 돌을 던질 수 있게
+}
+
+function step(dt){
+  time += dt; const s = stone;
+  if (s && phase === 'windup') {          // 뒤로 당겼다가 → 옆으로 휙
+    s.wind += dt / WINDUP_SEC; const u = Math.min(1, s.wind);
+    if (u < .35) { const k = ease(u / .35); s.x = lerp(START.x, BACK.x, k); s.y = lerp(START.y, BACK.y, k); s.z = lerp(START.z, BACK.z, k); }
+    else { const k = ease((u - .35) / .65); s.x = lerp(BACK.x, RELEASE.x, k); s.y = lerp(BACK.y, RELEASE.y, k) + Math.sin(k * Math.PI) * .12; s.z = lerp(BACK.z, RELEASE.z, k); }
+    s.rot += dt * 10; s.trail.push([s.x, s.y, s.z]); if (s.trail.length > 8) s.trail.shift();
+    if (u >= 1) { phase = 'flying'; handBack = time; }
+  }
+  if (s && phase === 'flying') {
+    s.vy -= 9.8 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.rot += dt * (8 + s.spin / 40);
+    s.trail.push([s.x, s.y, s.z]); if (s.trail.length > 10) s.trail.shift();
+    if (s.y <= 0) {
+      s.y = 0;
+      const sp = Math.hypot(s.vx, s.vz);
+      const tooSteep = s.hits === 0 && s.angle >= C.SINK_ANGLE;               // 45° 이상: 첫 입수에 퐁당
+      const unlucky = Math.random() < (1 - s.q) * C.FAIL_CHANCE + C.BASE_FAIL; // 각도가 나쁠수록 잘 가라앉음
+      if (tooSteep || sp < C.MIN_SKIP_SPEED || unlucky) sink(s);
+      else {
+        s.hits++;
+        s.vy = sp * (.06 + .05 * s.q);
+        const keep = Math.min(C.KEEP_MAX, C.SPEED_LOSS + C.ANGLE_BONUS * s.q + Math.min(s.spin, 1500) * C.SPIN_BONUS + s.st.keep);
+        s.vx *= keep; s.vz *= keep;
+        splash(s, false); tok(Math.min(1, sp / 10));
+        $('count').textContent = s.hits; const ce = $('count'); ce.classList.add('pop'); setTimeout(() => ce.classList.remove('pop'), 120);
+        sendPhone({ type: 'bounce', n: s.hits });
+      }
+    }
+  }
+  // 카메라: 날아가는 돌을 바짝 따라감 (화면 밖으로 안 나가게) → 가라앉으면 잠깐 보여주고 → 제자리로
+  if (stone && phase === 'flying') {
+    const k = Math.min(1, dt * 7);
+    camZ += (Math.max(0, stone.z - 3) - camZ) * k; camX += (stone.x - camX) * k;
+  } else if (phase === 'settle') {
+    if (time - phaseAt > 1.4) { phase = 'back'; }
+  } else if (phase === 'back' || phase === 'idle') {
+    const k = Math.min(1, dt * 2.2); camZ += (0 - camZ) * k; camX += (0 - camX) * k;
+    if (phase === 'back' && camZ < .05) { phase = 'idle'; $('score').classList.add('hidden'); }
+  }
+  for (const c of clouds) { c.x += c.v * dt; if (c.x > PW + 10) c.x = -c.c.width - 10; }
+  ripples.forEach(r => { r.r += dt * (r.big ? .7 : .55) * (1 - r.r / (r.big ? 1.6 : 1)); r.a -= dt * (r.big ? .45 : .6); }); ripples = ripples.filter(r => r.a > 0);
+  drops.forEach(d => { d.vy -= 9.8 * dt; d.x += d.vx * dt; d.z += d.vz * dt; d.y += d.vy * dt; }); drops = drops.filter(d => d.y > -.05);
+}
+
+/* =====================================================
+   G. 그리기
+   ===================================================== */
+function ellipse(g, x, y, rx, ry, color, fill){   // 픽셀 타원
+  g.fillStyle = color; rx = Math.max(.5, rx); ry = Math.max(.5, ry);
+  if (fill) { for (let yy = -R(ry); yy <= R(ry); yy++) { const w = R(rx * Math.sqrt(Math.max(0, 1 - (yy / ry) ** 2))); g.fillRect(R(x) - w, R(y) + yy, w * 2 + 1, 1); } return; }
+  const n = Math.max(12, R(rx * 7));
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; g.fillRect(R(x + Math.cos(a) * rx), R(y + Math.sin(a) * ry), 1, 1); }
+}
+function pebble(g, x, y, r, st, flat){
+  ellipse(g, x, y, r, r * flat, '#2c2533', true);
+  ellipse(g, x, y, r - .8, r * flat - .6, st.color, true);
+  if (r > 1.5) px(g, x - r * .4, y - r * flat * .3, Math.max(1, R(r * .6)), 1, st.light);
+}
+function shade(hex, k){ const n = parseInt(hex.slice(1), 16); const c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.max(0, Math.min(255, R(v * k)))); return `rgb(${c})`; }
+
+// 손 그림 (픽셀). o 테두리, s 피부, d 피부 그림자, k/l 돌, w/v 소매
+const HAND_HOLD = `
+.......oooo...........
+.....ookklloo.........
+....okkkkllkko........
+...okkkkkkkkkko.......
+...okkkkkkkkkkoo......
+....ookkkkkkoossoo....
+.....oooookoossssso...
+....ossssoossssssdso..
+...osssssssosssssddso.
+...ossdssssossssssdso.
+...osssdsssosssssssdo.
+...ossssddsossssssdso.
+....ossssssssssssssdo.
+....oosssssssssssddo..
+.....ovosssssssddoo...
+.....ovvoooooooovo....
+....ovwwvvvvvvvvwvo...
+....owwwwwwwwwwwwwo...`.trim().split('\n');
+const HAND_OPEN = `
+..oo..oo..oo..........
+.osso.osso.osso.oo....
+.osso.osso.osso.osso..
+.osso.osso.osso.osso..
+.ossoooossooossoosso..
+.osssssssssssssssso...
+..osssssssssssssssoo..
+..ossssssssssssssssso.
+..ossssssssssssssooso.
+..osssssssssssssso.oo.
+...ossssssssssssso....
+...oossssssssssddo....
+....ovosssssssddoo....
+....ovvoooooooovo.....
+...ovwwvvvvvvvvwvo....
+...owwwwwwwwwwwwwo....`.trim().split('\n');
+function drawSprite(g, sp, cxp, cyp, st){
+  const k = Math.max(1, Math.round(PH / 120));                 // 화면 크기에 맞춰 손 크기 조절
+  const pal = { o: '#3b2a1a', s: '#f0c39a', d: '#c98d62', k: st.color, l: st.light, w: '#466eaa', v: '#305082' };
+  const x0 = R(cxp - 9.5 * k), y0 = R(cyp - 3 * k);            // 돌이 쥐어진 곳이 (cxp, cyp)
+  sp.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const c = pal[row[x]]; if (c) px(g, x0 + x * k, y0 + y * k, k, k, c); } });
+  // 소매를 화면 아래까지 이어 그림
+  const last = sp[sp.length - 1], a = last.indexOf('o'), b = last.lastIndexOf('o'), top = y0 + sp.length * k;
+  if (top < PH) { px(g, x0 + a * k, top, (b - a + 1) * k, PH - top, '#3b2a1a'); px(g, x0 + (a + 1) * k, top, (b - a - 1) * k, PH - top, '#466eaa'); px(g, x0 + (b - 2) * k, top, k, PH - top, '#305082'); }
+}
+
+// 손 (오른쪽 아래). 폰의 기울기·흔들림을 따라 움직이고, 지나간 자리가 점으로 남아 "가동 범위"가 보임
+const handTrail = [];
+function drawHand(g){
+  const away = Math.min(1, camZ / .8);                     // 카메라가 앞으로 가면 손은 아래로 빠짐
+  const [bx0, by0] = (() => { const sc = camZ, sx = camX; camZ = 0; camX = 0; const p = P(START.x, START.y, START.z); camZ = sc; camX = sx; return p; })();
+  const liveOn = conn && Date.now() - live.at < 1000;
+  let hx = bx0, hy = by0 + away * PH * .5, holding = true;
+  if (stone && phase === 'windup') { const [sx, sy] = P(stone.x, stone.y, stone.z); hx = sx; hy = sy; }
+  else if (phase === 'flying' || (phase === 'settle' && !stone)) {
+    holding = false; const k = Math.min(1, (time - handBack) / .6);
+    const [rx, ry] = (() => { const sc = camZ, sx = camX; camZ = 0; camX = 0; const p = P(RELEASE.x, RELEASE.y, RELEASE.z); camZ = sc; camX = sx; return p; })();
+    hx = lerp(rx, bx0, ease(k)); hy = lerp(ry, by0, ease(k)) + away * PH * .5;
+  } else if (liveOn) {
+    hx += Math.max(-24, Math.min(24, live.ax * 1.6)); hy += Math.max(-6, Math.min(10, (live.tilt - 20) * .2));
+    handTrail.push([hx, hy]); if (handTrail.length > 30) handTrail.shift();
+  }
+  if (away >= 1) { $('handTag').className = 'hidden'; return; }
+  // 가동 범위: 뒤로 당김 → 놓는 곳까지 점선 + 최근 손 움직임 점
+  if (phase === 'idle' || phase === 'back') {
+    const pts = [BACK, START, RELEASE];
+    for (let i = 0; i <= 16; i++) {
+      const u = i / 16, a = u < .5 ? pts[0] : pts[1], b = u < .5 ? pts[1] : pts[2], k = u < .5 ? u * 2 : (u - .5) * 2;
+      const sc0 = camZ, sx0 = camX; camZ = 0; camX = 0;
+      const [x, y] = P(lerp(a.x, b.x, k), lerp(a.y, b.y, k) + Math.sin(u * Math.PI) * .1, lerp(a.z, b.z, k)); camZ = sc0; camX = sx0;
+      if (i % 2 === 0) px(g, x, y + away * PH * .5, 1, 1, 'rgba(255,255,255,.75)');
+    }
+    handTrail.forEach(([x, y], i) => px(g, x, y, 1, 1, `rgba(255,236,170,${i / handTrail.length * .8})`));
+  }
+  const st = stone && phase === 'windup' ? stone.st : stoneOf(live.stone);
+  drawSprite(g, holding ? HAND_HOLD : HAND_OPEN, hx, hy, st);
+  // 기울기 / "돌을 잡아요" 표시는 또렷하게 보이도록 HTML 글씨로 띄움
+  const tag = $('handTag');
+  if (liveOn && (phase === 'idle' || phase === 'back') && away < .5) {
+    const tg = R(live.tilt), good = Math.abs(tg - C.BEST_ANGLE) <= 7, badA = tg >= C.SINK_ANGLE;
+    tag.textContent = live.grip ? `${tg}° ` + (badA ? '너무 세웠어요' : good ? '좋아요!' : '') : '폰의 돌을 꾹 누르세요';
+    tag.className = !live.grip ? 'need' : badA ? 'bad' : good ? 'ok' : '';
+    const sc = innerWidth / PW, k = Math.max(1, Math.round(PH / 120));
+    tag.style.left = R(hx * sc) + 'px'; tag.style.top = R((hy - 3 * k - 2) * sc) + 'px';
+  } else tag.className = 'hidden';
+}
+
+function draw(){
+  // 하늘 + 구름
+  const s = skyNow.getContext('2d'); s.drawImage(skyFar, 0, 0);
+  for (const c of clouds) s.drawImage(c.c, R(c.x), R(c.y));
+  cx.drawImage(skyNow, 0, 0);
+  // 물 + 반사 (하늘과 물가가 물결에 흔들리며 비침)
+  cx.drawImage(waterBase, 0, hz);
+  cx.globalAlpha = .45;
+  for (let r = 0; r < PH - hz; r++) {
+    const sy = hz - 1 - R(r * 1.1); if (sy < 0) break;
+    const off = R(Math.sin(r * .7 + time * 2) * (1 + r / 25));
+    cx.drawImage(skyNow, 0, sy, PW, 1, off, hz + r, PW, 1);
+  }
+  cx.globalAlpha = 1;
+  // 반짝이는 물결
+  for (let i = 0; i < 70; i++) {
+    const a = (i * 97.13) % 1, b = (i * 57.31 + camZ * .03) % 1, y = hz + 2 + R(Math.pow(b, 1.6) * (PH - hz - 2)), near = (y - hz) / (PH - hz);
+    const tw = Math.sin(time * 2 + i) > .2; if (!tw) continue;
+    px(cx, ((a * PW - camX * 8 * near) % PW + PW) % PW, y, 2 + R(near * 6), 1, near < .3 ? '#e9f4fb' : '#bcdcf3');
+  }
+  // 물결 고리
+  ripples.forEach(r => {
+    const [sx, sy, sc, d] = P(r.x, 0, r.z); if (d < .4) return;
+    for (let k = 0; k < 3; k++) { const rr = r.r - k * .3; if (rr <= 0) continue; cx.globalAlpha = Math.max(0, r.a * (1 - k * .3)); ellipse(cx, sx, sy, rr * sc, rr * sc * camH / d * .8 + .5, '#f2f8fc', false); }
+    cx.globalAlpha = 1;
+  });
+  // 물방울
+  drops.forEach(d => { const [sx, sy] = P(d.x, d.y, d.z); px(cx, sx, sy, 1, 1, '#f2f8fc'); });
+  // 날아가는 돌
+  if (stone && phase === 'flying') {
+    const st = stone.st;
+    stone.trail.forEach(([x, y, z], i) => { const [tx, ty] = P(x, y, z); if (i % 2) px(cx, tx, ty, 1, 1, 'rgba(255,255,255,.6)'); });
+    const [sx, sy, sc] = P(stone.x, stone.y, stone.z), [shx, shy] = P(stone.x, 0, stone.z), r = Math.max(4, sc * .17);
+    ellipse(cx, shx, shy, r, Math.max(1, r * .35), 'rgba(20,40,80,.35)', true);
+    pebble(cx, sx, sy, r, st, st.shape * (.6 + .4 * Math.abs(Math.sin(stone.rot))));
+  }
+  // 앞쪽 뭍 (카메라가 앞으로 가면 아래로 사라짐)
+  const shift = R(Math.min(PH, camZ * PH * .18));
+  if (shift < PH) cx.drawImage(land, 0, shift);
+  drawHand(cx);
+}
+
+/* =====================================================
+   H. 마우스 드래그로 던지기 (폰 없을 때)
+   ===================================================== */
+let drag = null;
+cv.addEventListener('pointerdown', e => { unlockSound(); if (busy()) return; cv.setPointerCapture(e.pointerId); drag = [[e.clientX, e.clientY, performance.now()]]; });
+cv.addEventListener('pointermove', e => { if (drag) { drag.push([e.clientX, e.clientY, performance.now()]); if (drag.length > 30) drag.shift(); } });
+cv.addEventListener('pointerup', () => {
+  if (!drag) return; const now = performance.now(), p = drag.filter(q => now - q[2] < 120); drag = null;
+  if (p.length < 2) return;
+  const a = p[0], b = p[p.length - 1], dt = Math.max((b[2] - a[2]) / 1000, .016), vx = (b[0] - a[0]) / dt, vy = (b[1] - a[1]) / dt;
+  if (vy > -200) return;
+  const power = Math.round(Math.min(50, -vy / innerHeight * 9));
+  const dir = Math.max(-C.MAX_DIRECTION, Math.min(C.MAX_DIRECTION, Math.round(Math.atan2(vx, -vy) * 180 / Math.PI)));
+  onThrow({ power, angle: +$('fAng').value, spin: +$('fSpin').value, dir, stone: live.stone }, '드래그');
+});
+cv.addEventListener('pointercancel', () => { drag = null; });
+
+resize();
+let last = performance.now();
+function loop(t){ const dt = Math.min(.033, (t - last) / 1000); last = t; step(dt); draw(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+openRoom();
+}
+</script>
+</body>
+</html>

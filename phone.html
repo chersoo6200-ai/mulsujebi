@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>물수제비 · 돌 (폰)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+:root{--ink:#3b2a1a;--paper:#f6ecd2;--wood:#c07a3e;--acc:#e9a84c;--ok:#3f8f4a;--bad:#b4442f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font:15px/1.5 Galmuri11,"Apple SD Gothic Neo",sans-serif;color:var(--ink);
+  background:#5aa046;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+/* 풀밭 바닥 (픽셀 무늬) */
+body::before{content:"";position:fixed;inset:0;z-index:-1;image-rendering:pixelated;
+  background:
+    radial-gradient(circle at 30% 20%,#6fb556 0 2px,transparent 3px) 0 0/22px 22px,
+    radial-gradient(circle at 70% 60%,#4b8a3b 0 2px,transparent 3px) 0 0/30px 30px,
+    linear-gradient(#5fa64a,#4f9440)}
+.hidden{display:none!important}
+button{font:700 15px Galmuri11,sans-serif;min-height:46px;padding:0 16px;border:3px solid var(--ink);background:var(--acc);color:var(--ink);box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+button:active{transform:translate(3px,3px);box-shadow:none}
+.box{background:var(--paper);border:3px solid var(--ink);box-shadow:4px 4px 0 rgba(30,20,10,.35);padding:14px}
+
+/* 시작 화면 */
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px;max-width:440px;margin:0 auto}
+#intro h1{margin:0;font:700 26px Galmuri11,sans-serif;color:#fff;text-shadow:3px 3px 0 var(--ink)}
+.safety{background:#fff3c2}
+.safety b{display:block;font-size:17px;color:var(--bad);margin-bottom:4px}
+.safety ul{margin:4px 0 0;padding-left:18px}
+#intro label{font-size:13px}
+#nameIn,#roomIn{width:100%;font:700 18px Galmuri11,sans-serif;padding:8px 10px;border:3px solid var(--ink);background:#fff;color:var(--ink);margin-top:4px}
+
+/* 게임 화면: 돌만 */
+#game{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#top{position:fixed;top:0;left:0;right:0;padding:10px 12px;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.pill{background:var(--paper);border:3px solid var(--ink);padding:3px 10px;font-size:12px;max-width:100%;text-align:center;pointer-events:auto}
+.pill.ok{background:#dff0d0}.pill.bad{background:#f6d6cc}
+#joinBox{display:flex;gap:6px;pointer-events:auto;width:min(320px,100%)}
+#joinBox input{margin:0;font-size:16px;text-transform:uppercase}
+
+#say{position:fixed;top:17%;left:0;right:0;text-align:center;font:700 26px Galmuri11,sans-serif;color:#fff;text-shadow:3px 0 0 var(--ink),-3px 0 0 var(--ink),0 3px 0 var(--ink),0 -3px 0 var(--ink);pointer-events:none;padding:0 16px}
+#sub{display:block;font-size:14px;margin-top:4px}
+
+/* 돌 */
+#stoneArea{position:relative;width:min(78vw,340px);aspect-ratio:1;display:grid;place-items:center;touch-action:none}
+#stone{width:100%;height:100%;transition:transform .18s;filter:drop-shadow(0 14px 0 rgba(30,40,20,.35))}
+#stoneArea.grip #stone{transform:scale(.9);filter:drop-shadow(0 6px 0 rgba(30,40,20,.35))}
+#stoneArea.gone #stone{transition:transform .45s ease-in,opacity .45s;transform:translateY(-70vh) scale(.3) rotate(220deg);opacity:0}
+#stoneArea.wait #stone{opacity:.35}
+#ring{position:absolute;inset:-10px;border:4px dashed rgba(255,255,255,.6);border-radius:50%;opacity:0;transition:opacity .2s}
+#stoneArea.grip #ring{opacity:1;border-color:#fff3c2;animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+#pick{position:fixed;bottom:0;left:0;right:0;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#stoneName{font:700 20px Galmuri11,sans-serif;color:#fff;text-shadow:2px 2px 0 var(--ink)}
+#stoneDesc{font-size:13px;color:#fff;text-shadow:1px 1px 0 var(--ink);margin-top:-6px}
+#picker{display:flex;gap:10px}
+#picker button{width:54px;height:54px;padding:4px;background:var(--paper);display:grid;place-items:center}
+#picker button[aria-pressed=true]{background:#ffe7b0;outline:3px solid #fff;outline-offset:2px}
+#picker svg{width:100%;height:100%}
+#tilt{font-size:12px;color:#fff;text-shadow:1px 1px 0 var(--ink)}
+#gear{position:fixed;right:10px;bottom:10px;min-height:36px;width:36px;padding:0;font-size:16px;background:var(--paper)}
+#settings{position:fixed;left:12px;right:12px;bottom:60px;font-size:13px}
+#settings label{display:flex;justify-content:space-between}
+#settings input{width:100%;accent-color:var(--wood)}
+#settings p{margin:6px 0 0;font-size:11px;color:#7a5a3a}
+</style>
+</head>
+<body>
+
+<!-- 시작 화면 -->
+<section id="intro">
+  <h1>물수제비 돌</h1>
+  <div class="box safety" role="alert">
+    <b>⚠ 폰을 꽉 쥐고, 주변을 확인하세요</b>
+    <ul>
+      <li>폰을 진짜로 던지지 마세요. 손목만 휙 스냅!</li>
+      <li>스트랩이 있으면 손목에 걸어 주세요.</li>
+      <li>주위에 사람, 물건이 없는지 확인하세요.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <label for="nameIn">명예의 전당에 올라갈 이름</label>
+    <input id="nameIn" maxlength="12" placeholder="예: 물수제비왕" autocomplete="off">
+  </div>
+  <button id="start" type="button">확인했어요 · 센서 허용</button>
+  <p id="introMsg" class="pill hidden"></p>
+</section>
+
+<!-- 게임 화면 -->
+<section id="game" class="hidden">
+  <div id="top">
+    <div id="conn" class="pill">연결 준비 중…</div>
+    <div id="status" class="pill hidden"></div>
+    <div id="joinBox" class="hidden">
+      <input id="roomIn" maxlength="6" placeholder="방 번호 6자리" autocomplete="off">
+      <button id="joinBtn" type="button">연결</button>
+    </div>
+  </div>
+
+  <div id="say"><span id="sayT">돌을 꾹 누른 채로</span><span id="sub">손목을 휙!</span></div>
+
+  <div id="stoneArea" role="button" aria-label="돌. 누르고 있는 동안만 던질 수 있어요">
+    <div id="ring"></div>
+    <svg id="stone" viewBox="0 0 32 32" shape-rendering="crispEdges"></svg>
+  </div>
+
+  <div id="pick">
+    <div id="tilt">기울기 -</div>
+    <div id="stoneName"></div>
+    <div id="stoneDesc"></div>
+    <div id="picker" role="group" aria-label="돌 고르기"></div>
+  </div>
+  <button id="gear" type="button" aria-label="감도 설정">⚙</button>
+  <div id="settings" class="box hidden">
+    <label for="th">던지기 감도 <b id="thV"></b></label>
+    <input id="th" type="range" min="6" max="35" step="1">
+    <p>낮출수록 살짝만 흔들어도 던져져요. 저절로 던져지면 높여 주세요.</p>
+  </div>
+</section>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const C = window.CONFIG || { SNAP_THRESHOLD: 15, SNAP_WINDOW_MS: 150, COOLDOWN_MS: 1500, MAX_DIRECTION: 45, BEST_ANGLE: 20, SINK_ANGLE: 45, ROOM_PREFIX: 'mulsujebi-' };
+const STONES = C.STONES || [{ id: 'flat', name: '납작돌', desc: '', color: '#9aa0ad', light: '#c9ced8', shape: .45 }];
+function setStatus(text, kind){ const s = $('status'); s.textContent = text; s.className = 'pill ' + (kind || ''); s.classList.toggle('hidden', !text); }
+function introMsg(text){ const m = $('introMsg'); m.textContent = text; m.className = 'pill bad'; }
+if (!window.CONFIG) introMsg('config.js 파일을 못 찾았어요. phone.html과 같은 폴더에 올렸는지 확인해 주세요.');
+if (!window.isSecureContext) introMsg('⚠ https 주소가 아니라서 센서가 막혀요. GitHub Pages 주소(https://…)로 열어 주세요.');
+else if (typeof DeviceMotionEvent === 'undefined') introMsg('이 브라우저는 모션 센서를 지원하지 않아요. Safari(아이폰)나 Chrome(안드로이드)으로 열어 주세요.');
+
+/* ===== 저장된 설정 (이름, 고른 돌, 감도) ===== */
+const save = { name: '', stone: STONES[0].id, myTh: null };   // myTh: 직접 바꾼 감도 (없으면 config.js 값)
+try { Object.assign(save, JSON.parse(localStorage.getItem('mulsu-phone')) || {}); } catch(e) {}
+const store = () => { try { localStorage.setItem('mulsu-phone', JSON.stringify(save)); } catch(e) {} };
+$('nameIn').value = save.name;
+const th = () => save.myTh || C.SNAP_THRESHOLD;
+$('th').value = th(); $('thV').textContent = th();
+$('th').addEventListener('input', () => { save.myTh = +$('th').value; $('thV').textContent = th(); store(); });
+$('gear').addEventListener('click', () => $('settings').classList.toggle('hidden'));
+
+/* ===== 돌 그림 (픽셀) ===== */
+function stoneSvg(st){
+  // 32×32 픽셀 위에 납작한 타원 돌을 칸칸이 칠함
+  const ry = 4 + st.shape * 14, rx = 14.5; let out = '';
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const dx = (x + .5 - 16) / rx, dy = (y + .5 - 16) / ry, d = dx * dx + dy * dy;
+    if (d > 1) continue;
+    let c = st.color;
+    if (d > .78) c = '#2c2533';                               // 테두리
+    else if ((dx + .35) ** 2 * 2.2 + (dy + .4) ** 2 * 4 < .12) c = st.light;   // 빛 받는 곳
+    else if (dy > .45) c = shade(st.color, .78);              // 아래 그림자
+    if (d <= .78 && ((x * 7 + y * 13) % 17 === 0)) c = shade(st.color, .88);  // 돌 무늬
+    out += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`;
+  }
+  return out;
+}
+function shade(hex, k){ const n = parseInt(hex.slice(1), 16); return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * k)) + ')'; }
+function pickStone(id){
+  const st = STONES.find(s => s.id === id) || STONES[0]; save.stone = st.id; store();
+  $('stone').innerHTML = stoneSvg(st); $('stoneName').textContent = st.name; $('stoneDesc').textContent = st.desc || '';
+  [...$('picker').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.id === st.id));
+  sendLive(true);
+}
+STONES.forEach(st => {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.id = st.id; b.setAttribute('aria-label', st.name);
+  b.innerHTML = `<svg viewBox="0 0 32 32" shape-rendering="crispEdges">${stoneSvg(st)}</svg>`;
+  b.addEventListener('click', () => pickStone(st.id));
+  $('picker').append(b);
+});
+// 돌을 옆으로 쓸어도 바꿀 수 있음
+let swipeX = null;
+
+/* ===== 잡기: 돌을 누르고 있는 동안만 던질 수 있음 ===== */
+let grip = false, releasedAt = 0, threwThisPress = false;
+const area = $('stoneArea');
+function setGrip(on){
+  if (grip === on) return; grip = on; area.classList.toggle('grip', on);
+  if (on) threwThisPress = false; else releasedAt = performance.now();
+  if (on && navigator.vibrate) navigator.vibrate(15);
+  if (state === 'idle' && !macBusy) say(on ? '좋아요, 꽉 잡았어요' : '돌을 꾹 누른 채로', on ? '이제 손목을 휙!' : '손목을 휙!');
+  sendLive(true);
+}
+area.addEventListener('pointerdown', e => { e.preventDefault(); area.setPointerCapture(e.pointerId); swipeX = e.clientX; setGrip(true); });
+area.addEventListener('pointerup', e => {
+  setGrip(false);
+  if (swipeX != null && Math.abs(e.clientX - swipeX) > 60 && state === 'idle' && !threwThisPress && accMag < 4) {   // 옆으로 쓸면 돌 바꾸기
+    const i = STONES.findIndex(s => s.id === save.stone), n = STONES.length;
+    pickStone(STONES[(i + (e.clientX < swipeX ? 1 : n - 1)) % n].id);
+  }
+  swipeX = null;
+});
+area.addEventListener('pointercancel', () => { setGrip(false); swipeX = null; });
+area.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (document.hidden) setGrip(false); });
+
+function say(t, s){ $('sayT').textContent = t; $('sub').textContent = s || ''; }
+
+/* ===== 센서 ===== */
+let accMag = 0, accX = 0, accY = 0, rotMag = 0, tiltDeg = 0, gotMotion = false, gotOrient = false;
+function onMotion(e){
+  gotMotion = true;
+  const a = e.acceleration, g = e.accelerationIncludingGravity;
+  if (a && a.x != null) { accMag = Math.hypot(a.x, a.y, a.z); accX = a.x; accY = a.y; }
+  else if (g && g.x != null) { accMag = Math.abs(Math.hypot(g.x, g.y, g.z) - 9.81); accX = g.x; accY = g.y; }
+  if (!gotOrient && g && g.z != null) { const gm = Math.hypot(g.x, g.y, g.z) || 1; tiltDeg = Math.acos(Math.min(1, Math.abs(g.z) / gm)) * 180 / Math.PI; }
+  const r = e.rotationRate; if (r && r.alpha != null) rotMag = Math.hypot(r.alpha, r.beta, r.gamma);
+  detect();
+}
+function onOrient(e){
+  if (e.beta == null) return; gotOrient = true;
+  const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+  tiltDeg = Math.acos(Math.min(1, Math.abs(Math.cos(b) * Math.cos(g)))) * 180 / Math.PI;
+}
+
+/* ===== 던지기 판정: 잡고 있을 때만 ===== */
+let state = 'idle', macBusy = false, busyTimer = null, maxAcc = 0, maxRot = 0, startTilt = 0, peakX = 0, peakY = 0, warned = 0;
+function detect(){
+  if (state === 'idle' && accMag > th()) {
+    if (macBusy) return;
+    if (!grip && performance.now() - releasedAt > (C.GRIP_GRACE_MS || 400)) { if (performance.now() - warned > 1500) { warned = performance.now(); say('돌을 안 잡았어요', '화면의 돌을 꾹 누른 채로 휘두르세요'); } return; }
+    state = 'measuring'; maxAcc = 0; maxRot = 0; startTilt = tiltDeg;
+    setTimeout(finishThrow, C.SNAP_WINDOW_MS || 150);
+  }
+  if (state === 'measuring') { maxRot = Math.max(maxRot, rotMag); if (accMag > maxAcc) { maxAcc = accMag; peakX = accX; peakY = accY; } }
+}
+function finishThrow(){
+  state = 'locked'; threwThisPress = true;
+  let dir = Math.atan2(peakX, Math.abs(peakY) || .001) * 180 / Math.PI;
+  dir = Math.max(-C.MAX_DIRECTION, Math.min(C.MAX_DIRECTION, dir));
+  const t = { power: +maxAcc.toFixed(1), angle: Math.round(startTilt), spin: Math.round(maxRot), dir: Math.round(dir), stone: save.stone, name: save.name };
+  area.classList.add('gone'); say('휙!', ''); if (navigator.vibrate) navigator.vibrate(60);
+  if (conn && conn.open) { conn.send({ type: 'throw', ...t }); setBusy(true); }
+  else say('휙! (맥북과 연결 안 됨)', `힘 ${t.power} · 각도 ${t.angle}°`);
+  setTimeout(() => { state = 'idle'; if (!macBusy) stoneBack(); }, C.COOLDOWN_MS || 1500);
+}
+function stoneBack(){
+  area.classList.remove('gone', 'wait');
+  if (state === 'idle') say(grip ? '이제 손목을 휙!' : '돌을 꾹 누른 채로', grip ? '' : '손목을 휙!');
+}
+
+/* ===== 맥북과 연결 (PeerJS) ===== */
+let peer = null, conn = null, connTimer = null, room = '';
+function setConn(text, kind){ const c = $('conn'); c.textContent = text; c.className = 'pill ' + (kind || ''); }
+function peerErrorText(err){
+  const t = err && err.type;
+  if (t === 'peer-unavailable') return `방 ${room}을(를) 찾지 못했어요. 맥북 화면이 켜져 있는지, 방 번호가 맞는지 확인해 주세요.`;
+  if (t === 'browser-incompatible') return '이 브라우저는 기기끼리 직접 연결(WebRTC)을 지원하지 않아요. Safari나 Chrome으로 열어 주세요.';
+  if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') return '연결 안내 서버에 접속하지 못했어요. 폰 인터넷을 확인하고 새로고침해 주세요.';
+  return '연결 중 문제가 생겼어요: ' + (t || (err && err.message) || '알 수 없는 오류');
+}
+function connect(code){
+  room = code.toUpperCase();
+  if (!window.Peer) { setConn('연결 도구(PeerJS)를 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.', 'bad'); return; }
+  if (peer) peer.destroy(); clearTimeout(connTimer);
+  setConn(`맥북(방 ${room}) 찾는 중…`);
+  peer = new Peer(C.PEER_SERVER || {});
+  connTimer = setTimeout(() => { if (!conn || !conn.open) setConn('연결이 너무 오래 걸려요. 회사·학교 와이파이는 이런 연결을 막기도 해요. 폰 데이터(LTE/5G)로 바꿔 보세요.', 'bad'); }, C.CONNECT_TIMEOUT_MS || 12000);
+  peer.on('open', () => {
+    conn = peer.connect(C.ROOM_PREFIX + room, { reliable: true });
+    conn.on('open', () => { clearTimeout(connTimer); setConn(`맥북과 연결됨 ✓ 방 ${room}`, 'ok'); $('joinBox').classList.add('hidden'); sendLive(true); });
+    conn.on('data', onMacMessage);
+    conn.on('close', () => setConn('맥북과 연결이 끊겼어요. QR을 다시 찍어 주세요.', 'bad'));
+    conn.on('error', e => setConn(peerErrorText(e), 'bad'));
+  });
+  peer.on('error', err => { clearTimeout(connTimer); setConn(peerErrorText(err), 'bad'); $('joinBox').classList.remove('hidden'); });
+  let retries = 0;
+  peer.on('disconnected', () => { if (peer.destroyed || (conn && conn.open) || retries >= 5) return; retries++; setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 3000); });
+}
+// 지금 손 상태(잡았는지, 기울기, 좌우 흔들림)를 맥북에 계속 보냄 → 맥북 화면의 손이 따라 움직임
+let lastLive = 0;
+function sendLive(force){
+  const now = performance.now();
+  if (!conn || !conn.open || (!force && now - lastLive < (C.LIVE_SEND_MS || 70))) return;
+  lastLive = now;
+  conn.send({ type: 'live', grip, tilt: Math.round(tiltDeg), ax: +accX.toFixed(1), stone: save.stone, name: save.name });
+}
+setInterval(() => { if (conn && conn.open) conn.send({ type: 'ping' }); }, 2000);
+addEventListener('pagehide', () => { if (conn) conn.close(); });
+
+const canVibrate = typeof navigator.vibrate === 'function';
+function vib(ms){ if (canVibrate) navigator.vibrate(ms); }
+function setBusy(on){
+  macBusy = on; clearTimeout(busyTimer);
+  if (on) { area.classList.add('wait'); busyTimer = setTimeout(() => setBusy(false), C.MAC_WAIT_MAX_MS || 20000); }
+  else if (state === 'idle') stoneBack();
+}
+function onMacMessage(d){
+  if (!d) return;
+  if (d.type === 'busy') setBusy(true);
+  else if (d.type === 'ready') setBusy(false);
+  else if (d.type === 'bounce') { vib(C.VIBRATE_BOUNCE_MS || 30); say(`${d.n}번!`, ''); }
+  else if (d.type === 'result') {
+    vib(C.VIBRATE_SINK_MS || 250);
+    if (d.pb && d.rank) { say(`축하해요! ${d.rank}등입니다!!`, `${d.skips}번 튐 · ${d.dist}m`); vib([80, 60, 80, 60, 200]); }
+    else say(d.skips === 0 ? '퐁당!' : `${d.skips}번 튐`, `${d.dist}m`);
+  }
+}
+
+const qsRoom = new URLSearchParams(location.search).get('room');
+$('joinBtn').addEventListener('click', () => {
+  const v = $('roomIn').value.trim();
+  if (v.length !== 6) { setConn('방 번호는 6자리예요. 맥북 화면에 보이는 글자를 그대로 입력해 주세요.', 'bad'); return; }
+  connect(v);
+});
+
+/* ===== 시작 (아이폰은 버튼을 눌러야 센서 권한을 물어볼 수 있음) ===== */
+$('start').addEventListener('click', async () => {
+  save.name = $('nameIn').value.trim().slice(0, 12); store();
+  let denied = false;
+  try {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function')
+      if (await DeviceMotionEvent.requestPermission() !== 'granted') denied = true;
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')
+      await DeviceOrientationEvent.requestPermission().catch(() => {});
+  } catch(err) { introMsg('센서 권한을 요청하지 못했어요. 새로고침한 뒤 버튼을 다시 눌러 주세요. (' + err.message + ')'); return; }
+  addEventListener('devicemotion', onMotion);
+  addEventListener('deviceorientation', onOrient);
+  $('intro').classList.add('hidden'); $('game').classList.remove('hidden');
+  pickStone(save.stone);
+  if (qsRoom) connect(qsRoom);
+  else { setConn('맥북과 아직 연결 안 됨. 맥북의 QR을 찍거나 방 번호를 입력하세요.'); $('joinBox').classList.remove('hidden'); }
+  setTimeout(() => {
+    if (gotMotion) setStatus('');
+    else if (denied) setStatus('센서 권한이 거부됐어요. 아이폰: Safari 탭을 닫고 다시 열어 "허용"을 눌러 주세요. 그래도 안 되면 설정 → 앱 → Safari → "동작 및 방향 접근"을 켜 주세요.', 'bad');
+    else setStatus('센서 값이 안 들어와요. 컴퓨터에서 열었거나, 모션 센서가 없는 기기일 수 있어요.', 'bad');
+  }, 1200);
+  requestAnimationFrame(loop);
+});
+
+function loop(){
+  const tg = Math.round(tiltDeg), good = Math.abs(tg - C.BEST_ANGLE) <= 7;
+  $('tilt').textContent = `기울기 ${tg}°` + (tg >= C.SINK_ANGLE ? ' · 너무 세웠어요' : good ? ' · 좋아요' : ` · ${C.BEST_ANGLE}° 근처가 좋아요`);
+  sendLive(false);
+  requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>
