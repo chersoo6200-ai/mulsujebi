@@ -52,7 +52,7 @@ window.CONFIG = {
   // ----- 서버 최고 기록 (명예의 전당) -----
   // Firebase Realtime Database 주소를 넣으면 모든 사람의 기록이 모입니다. 예: 'https://mulsujebi-xxxx-default-rtdb.firebaseio.com'
   // 비워두면('') 이 맥북에서 던진 기록만 보여요.
-  LEADERBOARD_URL: '',
+  LEADERBOARD_URL: 'https://mulsujebi-233cc-default-rtdb.asia-southeast1.firebasedatabase.app',
   LEADERBOARD_SIZE: 10,         // 몇 등까지 보여줄지
   LEADERBOARD_REFRESH_MS: 15000 // 몇 밀리초마다 새로 불러올지
 };
