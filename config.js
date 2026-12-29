@@ -17,25 +17,39 @@ window.CONFIG = {
   CONNECT_TIMEOUT_MS: 12000,   // 이 시간 안에 연결이 안 되면 실패로 보고 이유를 보여줌
   PEER_SERVER: null,           // null = PeerJS 무료 공용 서버 사용. 직접 만든 서버가 있을 때만 바꿈
 
-  // ----- 돌이 튀는 규칙 (보통 2~4번, 잘 던지면 6~10번, 최고 12번 정도) -----
+  // ----- 돌이 튀는 규칙 (보통 2~4번, 잘 던지면 8~15번, 완벽하면 20번 넘게) -----
   BEST_ANGLE: 20,       // 가장 잘 튀는 입수 각도(도)
   SINK_ANGLE: 45,       // 이 각도 이상으로 물에 닿으면 바로 가라앉음
   POWER_TO_SPEED: 0.55, // 힘 1당 돌 속도. 키우면 더 멀리 날아감
-  MAX_SPEED: 16,        // 돌 최고 속도
+  MAX_SPEED: 26,        // 돌 최고 속도 (세게 던질수록 이 값에 가까워짐)
   SPEED_LOSS: 0.72,     // 튈 때마다 남는 속도 비율의 기본값 (0.72 = 72%만 남음). 키우면 더 많이 튐
-  ANGLE_BONUS: 0.09,    // 각도가 좋을수록 덜 느려지는 정도
-  SPIN_BONUS: 0.00005,  // 회전 1°/s당 덜 느려지는 정도
-  KEEP_MAX: 0.88,       // 아무리 잘 던져도 튈 때 이 비율 이상은 속도가 남지 않음
+  ANGLE_BONUS: 0.10,    // 각도가 좋을수록 덜 느려지는 정도
+  SPIN_BONUS: 0.00006,  // 회전 1°/s당 덜 느려지는 정도
+  KEEP_MAX: 0.93,       // 아무리 잘 던져도 튈 때 이 비율 이상은 속도가 남지 않음
   MIN_SKIP_SPEED: 3.5,  // 속도가 이보다 느리면 가라앉음
   FAIL_CHANCE: 0.55,    // 각도가 나쁠 때 중간에 가라앉을 확률 (0~1)
-  BASE_FAIL: 0.05,      // 각도가 좋아도 가끔 가라앉을 확률
+  BASE_FAIL: 0.04,      // 각도가 좋아도 가끔 가라앉을 확률
 
-  // ----- 고를 수 있는 돌 (speed: 속도 배율, keep: 튈 때 남는 속도 보너스) -----
+  // ----- 고를 수 있는 돌 -----
+  // speed: 날아가는 속도 배율 / keep: 튈 때 남는 속도 보너스 / angleTol: 각도 너그러움 (클수록 대충 맞아도 OK)
+  // spinMul: 손목 회전 효과 배율 / failMul: 중간에 빠질 확률 배율 (작을수록 안정) / splash: 물보라 크기
+  // pattern: 무늬 (strata 결, speckle 점박이, vein 줄무늬+반짝, pore 구멍, jade 옥빛) / shape: 납작함 (작을수록 납작)
   STONES: [
-    { id: 'flat',  name: '납작돌',   desc: '잘 튀어요',      color: '#9aa0ad', light: '#c9ced8', shape: 0.42, speed: 0.95, keep:  0.03 },
-    { id: 'round', name: '둥근돌',   desc: '멀리 날아가요',  color: '#a08f7c', light: '#cdbca6', shape: 0.70, speed: 1.10, keep: -0.04 },
-    { id: 'white', name: '차돌',     desc: '균형 잡힌 돌',   color: '#d7d3c8', light: '#f4f1ea', shape: 0.55, speed: 1.00, keep:  0.00 },
-    { id: 'black', name: '현무암',   desc: '묵직해요',       color: '#4f4b55', light: '#7a7582', shape: 0.50, speed: 0.90, keep:  0.01 },
+    { id: 'flat',   name: '납작돌',   desc: '얇고 평평한 돌. 물 위를 잘 미끄러져요',       tip: '각도를 정확히 맞추면 가장 잘 튀어요',
+      color: '#8f9bb0', light: '#c6d0de', dark: '#5d6879', pattern: 'strata',  shape: 0.36, edge: 0.04,
+      speed: 0.95, keep: 0.04,  angleTol: 0.8, spinMul: 1.2, failMul: 1.0,  splash: 0.9 },
+    { id: 'round',  name: '둥근 강돌', desc: '묵직하고 둥근 돌. 멀리 날아가요',             tip: '각도가 대충 맞아도 괜찮지만 금방 느려져요',
+      color: '#a3876a', light: '#d2b896', dark: '#6e563f', pattern: 'speckle', shape: 0.72, edge: 0.08,
+      speed: 1.15, keep: -0.02, angleTol: 1.5, spinMul: 0.6, failMul: 0.8,  splash: 1.3 },
+    { id: 'quartz', name: '차돌',     desc: '하얗게 반짝이는 돌. 회전에 민감해요',         tip: '손목을 세게 비틀수록 훨씬 좋아져요',
+      color: '#e2ddd3', light: '#ffffff', dark: '#a9a296', pattern: 'vein',    shape: 0.52, edge: 0.12,
+      speed: 1.00, keep: 0.00,  angleTol: 1.0, spinMul: 2.0, failMul: 1.0,  splash: 1.0 },
+    { id: 'basalt', name: '현무암',   desc: '구멍이 숭숭 난 까만 돌. 잘 안 빠져요',       tip: '중간에 퐁당 빠지는 일이 거의 없어요',
+      color: '#4a4650', light: '#77727f', dark: '#2a2730', pattern: 'pore',    shape: 0.50, edge: 0.10,
+      speed: 0.90, keep: 0.01,  angleTol: 1.1, spinMul: 0.8, failMul: 0.35, splash: 1.7 },
+    { id: 'jade',   name: '옥돌',     desc: '초록빛 귀한 돌. 모 아니면 도!',               tip: '각도가 완벽하면 끝없이, 아니면 바로 퐁당',
+      color: '#5fae8a', light: '#b8ecd0', dark: '#2f7558', pattern: 'jade',    shape: 0.44, edge: 0.05,
+      speed: 1.05, keep: 0.05,  angleTol: 0.6, spinMul: 1.2, failMul: 2.0,  splash: 1.0 },
   ],
 
   // ----- 소리 (sounds.mp3 안의 위치: [시작 초, 길이 초]) -----
